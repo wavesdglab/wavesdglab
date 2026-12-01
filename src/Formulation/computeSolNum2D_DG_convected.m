@@ -1,4 +1,4 @@
-function [solA, sysA] = computeSolNum2D_DG_convected(mesh, dofm)
+function [solA, sysA] = computeSolNum2D_DG_convected(mesh, dofm, PREC)
 
 global edgTagToBC
 global omega rho c v0
@@ -421,6 +421,46 @@ if(~isempty(pntSouTag))
 end
 
 % -------------------------------------------------------------------------
+% Preconditioning
+% -------------------------------------------------------------------------
+
+% matPx = zeros(mesh.numTri*3*numDofPerTRI, 3*numDofPerTRI);
+% matPy = zeros(mesh.numTri*3*numDofPerTRI, 3*numDofPerTRI);
+% matPv = zeros(mesh.numTri*3*numDofPerTRI, 3*numDofPerTRI);
+
+matPx = zeros(mesh.numTri*3*numDofPerTRI, numDofPerTRI);
+matPy = zeros(mesh.numTri*3*numDofPerTRI, numDofPerTRI);
+matPv = zeros(mesh.numTri*3*numDofPerTRI, numDofPerTRI);
+
+
+for tri=1:mesh.numTri
+
+    % Global ID of unknowns
+    dofGloP = 0*numDofTRI + dofm.locToGloTRI(tri,:);
+    dofGloU = 1*numDofTRI + dofm.locToGloTRI(tri,:);
+    dofGloV = 2*numDofTRI + dofm.locToGloTRI(tri,:);
+    dofGloI = [dofGloP dofGloU dofGloV];
+
+    % matPx(dofGloI,:) = dofGloI'*ones(1,size(dofGloI,2));
+    % matPy(dofGloI,:) = ones(size(dofGloI,2),1)*dofGloI;
+    % matPloc = matA(dofGloI,dofGloI);
+    % matPv(dofGloI,:) = matPloc;
+
+    matPx(dofGloP,:) = dofGloP'*ones(1,size(dofGloP,2));
+    matPx(dofGloU,:) = dofGloU'*ones(1,size(dofGloP,2));
+    matPx(dofGloV,:) = dofGloV'*ones(1,size(dofGloP,2));
+    matPy(dofGloP,:) = ones(size(dofGloP,2),1)*dofGloP;
+    matPy(dofGloU,:) = ones(size(dofGloP,2),1)*dofGloU;
+    matPy(dofGloV,:) = ones(size(dofGloP,2),1)*dofGloV;
+    matPlocP = matA(dofGloP,dofGloP);
+    matPlocU = matA(dofGloU,dofGloU);
+    matPlocV = matA(dofGloV,dofGloV);
+    matPv(dofGloP,:) = matPlocP;
+    matPv(dofGloU,:) = matPlocU;
+    matPv(dofGloV,:) = matPlocV;
+end
+
+% -------------------------------------------------------------------------
 % Solve system
 % -------------------------------------------------------------------------
 
@@ -428,7 +468,12 @@ end
 sysA.matA = matA;
 sysA.rhsA = rhsA;
 
-% Preconditionning - NO PRECONDITIONNING TECHNIQUE CODED YET FOR DG.
+% Preconditioning
+if(PREC == 1)
+    matP = sparse(matPx, matPy, matPv, 3*numDofTRI, 3*numDofTRI);
+    sysA.matA = matP \ matA;
+    sysA.rhsA = matP \ rhsA;
+end
 sysA.matP = 1;
 sysA.matPinv = 1;
 

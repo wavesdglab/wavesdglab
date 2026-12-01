@@ -433,7 +433,7 @@ sysA.matGGinv = blkdiag(matGGinv, matHHinv);
 sysA.matA = [ matII matIG matIH; matGI matGG matGH; matHI matHG matHH];
 sysA.rhsA = [ rhsI ; rhsG ; rhsH ];
 
-% Preconditionning matrix
+% Preconditioning matrix
 if(PREC == 1)
     sysA.matP = blkdiag(matGG, matHH);
     sysA.matPinv = blkdiag(matGGinv, matHHinv);
