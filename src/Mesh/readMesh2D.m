@@ -30,7 +30,7 @@ end
 while (~strcmp(fgetl(file),'$MeshFormat'))
 end
 meshFormat = str2num(fgetl(file));
-if(meshFormat(1) ~= 4.1)
+if(meshFormat(1) ~= 4.1 && meshFormat(1) ~= 4.2)
     error(['Mesh format ' meshFormat(1) ' not known!']);
 end
 
